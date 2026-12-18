@@ -32,6 +32,7 @@ const allowedFiles = new Set([
   "shared/trade-batch-policy.mjs",
   "shared/trade-first-seen.mjs",
   "tests/boundary.test.mjs",
+  "tests/collect-trades-pool.test.mjs",
   "data/cheongyak.json",
   "data/lh-sale.json",
   "data/move-in.json",
