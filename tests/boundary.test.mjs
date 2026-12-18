@@ -19,3 +19,21 @@ test("국토부 지번 본번·부번을 수집 스키마에 보존한다", () =
   assert.equal(item.bonbun, "0028");
   assert.equal(item.bubun, "0001");
 });
+
+import {preserveTradeFirstSeen} from '../shared/trade-first-seen.mjs';
+
+test('지번 추가 시 기존 시각과 미기록 상태를 보존하고 추가 중복만 신규로 표시한다',()=>{
+  const old={apt:'예시',amt:4.3}, row={...old,bonbun:'1448',bubun:'0000'};
+  const result=preserveTradeFirstSeen([{...old,firstSeenAt:'old'},old],[row,row,row],'now');
+  assert.deepEqual(result,[{...row,firstSeenAt:'old'},row,{...row,firstSeenAt:'now'}]);
+});
+
+test('정확한 지번을 먼저 배정하고 다른 지번, 모호한 거래와 가격 변경을 구분한다',()=>{
+  const old={apt:'예시',amt:4.3,firstSeenAt:'old'};
+  const a={apt:'예시',amt:4.3,bonbun:'1'}, b={...a,bonbun:'2'};
+  const times=(prev,rows)=>preserveTradeFirstSeen(prev,rows,'now').map(x=>x.firstSeenAt);
+  assert.deepEqual(times([old,{...a,firstSeenAt:'exact'}],[b,a]),['old','exact']);
+  assert.deepEqual(times([old],[a,b]),['now','now']);
+  assert.deepEqual(times([a],[b]),['now']);
+  assert.deepEqual(times([old],[{...a,amt:5}]),['now']);
+});
