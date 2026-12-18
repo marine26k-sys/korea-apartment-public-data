@@ -14,6 +14,15 @@ on:
         description: "Recent months to refresh"
         required: false
         default: "4"
+      kinds:
+        description: "Kinds to collect (analyze,presale,rent)"
+        required: false
+        default: "analyze,presale,rent"
+      force:
+        description: "Force recollect all selected months"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -42,7 +51,11 @@ jobs:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
           # 공공데이터 API 연결 타임아웃이 이어질 때 IPv6 경로를 피한다.
           NODE_OPTIONS: --dns-result-order=ipv4first
-        run: node scripts/collect-trades.mjs --months=${{ inputs.months || '73' }} --refresh=${{ inputs.refresh || '4' }}
+          INPUT_MONTHS: ${{ inputs.months || '73' }}
+          INPUT_REFRESH: ${{ inputs.refresh || '4' }}
+          INPUT_KINDS: ${{ inputs.kinds || 'analyze,presale,rent' }}
+          INPUT_FORCE: ${{ inputs.force || 'false' }}
+        run: node scripts/collect-trades.mjs --months="$INPUT_MONTHS" --refresh="$INPUT_REFRESH" --kinds="$INPUT_KINDS" --force="$INPUT_FORCE"
       - name: Build manifest
         if: always()
         run: node scripts/build-manifest.mjs

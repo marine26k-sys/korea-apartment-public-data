@@ -3,7 +3,7 @@
 // data/<kind>/<lawd>/<ym>.json 으로 저장한다. 원본 면적을 그대로 저장하며 별도 교정은 하지 않는다.
 //
 // 사용법:
-//   DATA_GO_KR_KEY=xxx node scripts/collect-trades.mjs [--kinds=analyze,presale,rent] [--months=73] [--refresh=4] [--force] [--only=11680]
+//   DATA_GO_KR_KEY=xxx node scripts/collect-trades.mjs [--kinds=analyze,presale,rent] [--months=73] [--refresh=4] [--force=true] [--only=11680]
 //
 // - months: 오늘 기준 과거 몇 개월치를 확보할지 (기본 73 = 5년 전 기준월 + 직전 거래월 여유 12개월)
 // - refresh: 최근 N개월은 이미 파일이 있어도 항상 다시 조회 (실거래 신고 지연으로 뒤늦게 채워지는 값을 잡기 위함,
@@ -16,6 +16,7 @@ import { mkdir, writeFile, readFile, access, rename } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { execSync } from "node:child_process";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { recentTradeMonths, coversFullTradeBatch, TRADE_HISTORY_MONTHS } from "../shared/trade-batch-policy.mjs";
 import { ALL_LAWDS, SPLIT_REGIONS } from "../shared/regions.mjs";
 import { fetchText, parseTrade, parsePresale, parseRent } from "../shared/rtms-parse.mjs";
@@ -64,17 +65,42 @@ const KIND_CONFIG = {
   rent:    { url: "https://apis.data.go.kr/1613000/RTMSDataSvcAptRent/getRTMSDataSvcAptRent", parse: parseRent, dir: "data/rent" },
 };
 
-function parseArgs() {
-  const args = Object.fromEntries(process.argv.slice(2).map((a) => {
-    const [k, v] = a.replace(/^--/, "").split("=");
-    return [k, v ?? true];
+function parseBoolean(value, name) {
+  if (value === undefined) return false;
+  if (value === true) return true;
+  const normalized = String(value).trim().toLowerCase();
+  if (["true", "1", "yes"].includes(normalized)) return true;
+  if (["false", "0", "no", ""].includes(normalized)) return false;
+  throw new Error(`--${name} 값은 true 또는 false여야 합니다: ${value}`);
+}
+
+function parseCount(value, fallback, name, { min = 0, max = 120 } = {}) {
+  if (value === undefined) return fallback;
+  const parsed = Number(value);
+  if (!Number.isInteger(parsed) || parsed < min || parsed > max) {
+    throw new Error(`--${name} 값은 ${min}~${max} 사이의 정수여야 합니다: ${value}`);
+  }
+  return parsed;
+}
+
+export function parseArgs(argv = process.argv.slice(2)) {
+  const args = Object.fromEntries(argv.map((a) => {
+    const [k, ...rest] = a.replace(/^--/, "").split("=");
+    return [k, rest.length ? rest.join("=") : true];
   }));
+  const kinds = args.kinds
+    ? String(args.kinds).split(",").map((kind) => kind.trim()).filter(Boolean)
+    : Object.keys(KIND_CONFIG);
+  const unknownKinds = kinds.filter((kind) => !KIND_CONFIG[kind]);
+  if (!kinds.length || unknownKinds.length) {
+    throw new Error(`--kinds 값은 analyze,presale,rent 중 하나 이상이어야 합니다: ${args.kinds ?? ""}`);
+  }
   return {
-    kinds: args.kinds ? String(args.kinds).split(",") : Object.keys(KIND_CONFIG),
-    months: parseInt(args.months, 10) || TRADE_HISTORY_MONTHS,
-    refresh: parseInt(args.refresh, 10) || 4,
-    force: !!args.force,
-    only: args.only ? String(args.only).split(",") : null,
+    kinds: [...new Set(kinds)],
+    months: parseCount(args.months, TRADE_HISTORY_MONTHS, "months", { min: 1 }),
+    refresh: parseCount(args.refresh, 4, "refresh"),
+    force: parseBoolean(args.force, "force"),
+    only: args.only ? String(args.only).split(",").map((v) => v.trim()).filter(Boolean) : null,
   };
 }
 
@@ -238,7 +264,7 @@ async function main() {
   }
 
   await mkdir('data', { recursive: true });
-  await writeFile('data/trade-batch-status.json',JSON.stringify({startedAt,fullScope:coversFullTradeBatch(opt),finishedAt:new Date().toISOString(),status:failedKinds.length?'partial_failure':'success',failedMonths,failedSteps:failedKinds}));
+  await writeFile('data/trade-batch-status.json',JSON.stringify({startedAt,fullScope:coversFullTradeBatch(opt),kinds:opt.kinds,months:opt.months,refresh:opt.refresh,force:opt.force,only:opt.only,finishedAt:new Date().toISOString(),status:failedKinds.length?'partial_failure':'success',failedMonths,failedSteps:failedKinds}));
   commitProgress(`chore: 실거래 수집 상태 갱신 ${new Date().toISOString()}`);
 
   // 실패가 있으면 종료 코드로 표시해 자동 실행 결과를 실패로 남긴다.
@@ -248,8 +274,11 @@ async function main() {
   }
 }
 
-main().catch((e) => {
-  console.error(e);
-  commitProgress(`chore: 실거래 배치 수집 중단 시점까지 커밋 ${new Date().toISOString()}`); // 죽기 직전까지라도 커밋
-  process.exit(1);
-});
+const isMain = process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
+if (isMain) {
+  main().catch((e) => {
+    console.error(e);
+    commitProgress(`chore: 실거래 배치 수집 중단 시점까지 커밋 ${new Date().toISOString()}`); // 죽기 직전까지라도 커밋
+    process.exit(1);
+  });
+}
