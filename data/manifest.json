@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-18T03:35:15.544Z",
+  "generatedAt": "2026-12-18T05:56:43.466Z",
   "regions": 98,
   "tradeHistoryMonths": 73,
   "kinds": {
@@ -16,7 +16,7 @@
       "bytes": 339319819
     }
   },
-  "cheongyakCount": 118,
+  "cheongyakCount": 120,
   "reb": {
     "prices": {
       "asOf": "2026-11",
