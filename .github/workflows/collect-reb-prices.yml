@@ -2,8 +2,8 @@ name: Collect apartment average and median prices
 
 on:
   schedule:
-    # 매월 17일 한국시간 10:00
-    - cron: "0 1 17 * *"
+    # 매월 17일 한국시간 15:37
+    - cron: "37 6 17 * *"
   workflow_dispatch:
 
 permissions:

@@ -2,8 +2,8 @@ name: Collect apartment trades
 
 on:
   schedule:
-    # 한국시간 05:00, 12:00, 18:00
-    - cron: "0 20,3,9 * * *"
+    # 한국시간 05:07, 12:07, 18:07
+    - cron: "7 20,3,9 * * *"
   workflow_dispatch:
     inputs:
       months:
