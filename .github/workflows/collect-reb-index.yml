@@ -1,0 +1,49 @@
+name: Collect apartment price index
+
+on:
+  schedule:
+    # 목요일 한국시간 10:00·15:00, 금요일 10:00, 매월 15~17일 10:00·16:00
+    - cron: "0 1 * * 4"
+    - cron: "0 6 * * 4"
+    - cron: "0 1 * * 5"
+    - cron: "0 1,7 15-17 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: public-data-write
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Configure git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+      - name: Check public boundary
+        run: node scripts/check-public-boundary.mjs
+      - name: Collect data
+        env:
+          REB_RONE_API_KEY: ${{ secrets.REB_RONE_API_KEY }}
+        run: node scripts/collect-reb-weekly-index.mjs
+      - name: Build manifest
+        run: node scripts/build-manifest.mjs
+      - name: Commit data
+        run: |
+          git add data/reb-weekly-index.json data/manifest.json
+          if git diff --cached --quiet; then
+            echo "No data changes"
+          else
+            git commit -m "chore: update reb index data"
+            git pull --rebase origin main
+            git push
+          fi

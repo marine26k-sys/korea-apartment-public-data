@@ -1,0 +1,46 @@
+name: Collect apartment move-in supply
+
+on:
+  schedule:
+    # 매월 5일 한국시간 09:00
+    - cron: "0 0 5 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: public-data-write
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Configure git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+      - name: Check public boundary
+        run: node scripts/check-public-boundary.mjs
+      - name: Collect move-in supply
+        run: node scripts/collect-move-in.mjs
+      - name: Collect completion history
+        run: node scripts/collect-move-in-history.mjs
+      - name: Build manifest
+        run: node scripts/build-manifest.mjs
+      - name: Commit data
+        run: |
+          git add data/move-in.json data/manifest.json
+          if git diff --cached --quiet; then
+            echo "No data changes"
+          else
+            git commit -m "chore: update apartment move-in supply"
+            git pull --rebase origin main
+            git push
+          fi

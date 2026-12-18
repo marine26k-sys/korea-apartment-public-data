@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: collect-cheongyak
+  group: public-data-write
   cancel-in-progress: false
 
 jobs:
@@ -42,5 +42,6 @@ jobs:
             echo "No data changes"
           else
             git commit -m "chore: update housing subscription notices"
+            git pull --rebase origin main
             git push
           fi
