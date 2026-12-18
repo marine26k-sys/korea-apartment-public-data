@@ -45,7 +45,8 @@ const forbidden = [
   rx("regional", "-change"),
   rx("trade", "-feed"),
 ];
-const tradeKeys = new Set(["apt", "umd", "area", "py", "amt", "ym", "d", "floor", "build", "direct", "ownership", "firstSeenAt"]);
+// bonbun/bubun은 국토교통부 실거래 원본의 지번 본번/부번 코드다.
+const tradeKeys = new Set(["apt", "umd", "bonbun", "bubun", "area", "py", "amt", "ym", "d", "floor", "build", "direct", "ownership", "firstSeenAt"]);
 
 async function walk(dir, prefix = "") {
   const out = [];
@@ -60,33 +61,46 @@ async function walk(dir, prefix = "") {
 }
 
 const files = await walk(root);
-const errors = [];
+// 같은 오류가 수천 줄 반복되지 않도록 종류별로 묶어 건수와 대표 예시만 남긴다.
+const errorGroups = new Map();
+let errorCount = 0;
+function addError(group, example) {
+  errorCount += 1;
+  const entry = errorGroups.get(group) || { count: 0, examples: [] };
+  entry.count += 1;
+  if (example && entry.examples.length < 3 && !entry.examples.includes(example)) entry.examples.push(example);
+  errorGroups.set(group, entry);
+}
 for (const file of files) {
-  if (!allowedFiles.has(file) && !allowedData.test(file)) errors.push(`허용되지 않은 경로: ${file}`);
+  if (!allowedFiles.has(file) && !allowedData.test(file)) addError("허용되지 않은 경로", file);
   const text = await readFile(path.join(root, file), "utf8").catch(() => "");
   // 검사 스크립트 자체의 금지어 목록은 검사 대상에서 제외한다.
   if (file !== "scripts/check-public-boundary.mjs" && file !== "tests/boundary.test.mjs") {
     for (const pattern of forbidden) {
-      if (pattern.test(file) || pattern.test(text)) errors.push(`금지 항목 ${pattern}: ${file}`);
+      if (pattern.test(file) || pattern.test(text)) addError(`금지 항목 ${pattern}`, file);
     }
   }
   if (allowedData.test(file)) {
     try {
       const parsed = JSON.parse(text);
-      if (!Array.isArray(parsed.items)) errors.push(`items 배열 없음: ${file}`);
+      if (!Array.isArray(parsed.items)) addError("items 배열 없음", file);
       for (const item of parsed.items || []) {
         for (const key of Object.keys(item)) {
-          if (!tradeKeys.has(key)) errors.push(`허용되지 않은 실거래 필드 ${key}: ${file}`);
+          if (!tradeKeys.has(key)) addError(`허용되지 않은 실거래 필드 ${key}`, file);
         }
       }
     } catch {
-      errors.push(`JSON 파싱 실패: ${file}`);
+      addError("JSON 파싱 실패", file);
     }
   }
 }
 
-if (errors.length) {
-  console.error(errors.slice(0, 100).join("\n"));
+if (errorCount) {
+  const lines = [...errorGroups.entries()].slice(0, 30).map(([group, entry]) =>
+    `${group}: ${entry.count}건${entry.examples.length ? ` (예: ${entry.examples.join(", ")})` : ""}`);
+  if (errorGroups.size > lines.length) lines.push(`그 외 오류 종류 ${errorGroups.size - lines.length}개 생략`);
+  lines.push(`공개 경계 검사 실패: 총 ${errorCount}건, 오류 종류 ${errorGroups.size}개`);
+  console.error(lines.join("\n"));
   process.exit(1);
 }
 console.log(`공개 경계 검사 통과: ${files.length}개 파일`);

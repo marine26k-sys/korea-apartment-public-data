@@ -32,6 +32,13 @@ export function xtag(b, name) {
 }
 export const R1 = (x) => Math.round(x * 10) / 10;
 
+// 국토교통부 원본의 지번 본번/부번 코드. 응답에 있을 때만 저장해 기존 스키마와 맞춘다.
+function lotCodes(b) {
+  const bonbun = xtag(b, "bonbun");
+  const bubun = xtag(b, "bubun");
+  return bonbun || bubun ? { bonbun, bubun } : {};
+}
+
 export function parseTrade(xml, ymFallback) {
   const items = [];
   const re = /<item(?:\s[^>]*)?>([\s\S]*?)<\/item\s*>/g;
@@ -43,7 +50,7 @@ export function parseTrade(xml, ymFallback) {
     if (xtag(b, "cdealType") === "O") continue;
     const area = parseFloat(xtag(b, "excluUseAr")) || 0;
     items.push({
-      apt: xtag(b, "aptNm"), umd: xtag(b, "umdNm"), area, py: areaToPy(Math.round(area)),
+      apt: xtag(b, "aptNm"), umd: xtag(b, "umdNm"), ...lotCodes(b), area, py: areaToPy(Math.round(area)),
       amt: R1(parseInt(amtRaw, 10) / 10000),
       ym: (xtag(b, "dealYear") + xtag(b, "dealMonth").padStart(2, "0")) || ymFallback,
       d: xtag(b, "dealDay").padStart(2, "0"), floor: xtag(b, "floor"), build: xtag(b, "buildYear"),
@@ -67,7 +74,7 @@ export function parsePresale(xml, ymFallback) {
     const area = parseFloat(xtag(b, "excluUseAr")) || 0;
     const gbn = xtag(b, "ownershipGbn");
     items.push({
-      apt, umd: xtag(b, "umdNm"), area, py: areaToPy(Math.round(area)),
+      apt, umd: xtag(b, "umdNm"), ...lotCodes(b), area, py: areaToPy(Math.round(area)),
       amt: R1(parseInt(amtRaw, 10) / 10000),
       ym: (xtag(b, "dealYear") + xtag(b, "dealMonth").padStart(2, "0")) || ymFallback,
       d: xtag(b, "dealDay").padStart(2, "0"), floor: xtag(b, "floor"),
@@ -92,7 +99,7 @@ export function parseRent(xml, ymFallback) {
     if (monthlyRentRaw && parseInt(monthlyRentRaw, 10) > 0) continue;
     const area = parseFloat(xtag(b, "excluUseAr")) || 0;
     items.push({
-      apt, umd: xtag(b, "umdNm"), area, py: areaToPy(Math.round(area)),
+      apt, umd: xtag(b, "umdNm"), ...lotCodes(b), area, py: areaToPy(Math.round(area)),
       amt: R1(parseInt(depositRaw, 10) / 10000),
       ym: (xtag(b, "dealYear") + xtag(b, "dealMonth").padStart(2, "0")) || ymFallback,
       d: xtag(b, "dealDay").padStart(2, "0"), floor: xtag(b, "floor"), build: xtag(b, "buildYear"),

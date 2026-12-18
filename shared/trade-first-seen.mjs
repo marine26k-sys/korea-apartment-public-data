@@ -1,4 +1,4 @@
-const ID_FIELDS = ['apt','umd','area','amt','ym','d','floor','build','direct','ownership'];
+const ID_FIELDS = ['apt','umd','bonbun','bubun','area','amt','ym','d','floor','build','direct','ownership'];
 
 export function tradeIdentity(item){
   return JSON.stringify(ID_FIELDS.map(key=>item?.[key]??null));
