@@ -4,21 +4,36 @@ export function tradeIdentity(item){
   return JSON.stringify(ID_FIELDS.map(key=>item?.[key]??null));
 }
 
-// 이전 수집본과 동일한 거래는 최초 확인 시각을 그대로 유지한다. 같은 조건의 거래가 여러 건일 수
-// 있으므로 Set이 아니라 키별 배열로 소비해, 새로 추가된 중복 거래도 신규로 구분한다.
+const hasLot = row => Boolean(row.bonbun || row.bubun);
+const withoutLot = row => tradeIdentity({...row, bonbun:null, bubun:null});
+
+// 지번까지 일치하는 거래를 먼저 한 건씩 소비한다. 지번이 새로 채워진 경우에만
+// 구형 자료를 사용하며, 후보 지번이 여럿이면 서로 다른 거래를 섞지 않는다.
 export function preserveTradeFirstSeen(previousItems,currentItems,seenAt=new Date().toISOString()){
-  const previousByIdentity=new Map();
-  for(const item of previousItems||[]){
-    const key=tradeIdentity(item),queue=previousByIdentity.get(key)||[];
-    queue.push(item.firstSeenAt||null);
-    previousByIdentity.set(key,queue);
+  const queues=new Map(), lots=new Map();
+  for(const row of previousItems||[]){
+    const key=tradeIdentity(row);
+    if(!queues.has(key)) queues.set(key,[]);
+    queues.get(key).push(row);
   }
-  return (currentItems||[]).map(item=>{
-    const queue=previousByIdentity.get(tradeIdentity(item));
-    if(queue?.length){
-      const firstSeenAt=queue.shift();
-      return firstSeenAt?{...item,firstSeenAt}:{...item};
+  const rows=currentItems||[];
+  const matches=rows.map(row=>queues.get(tradeIdentity(row))?.shift());
+  rows.forEach((row,i)=>{
+    if(matches[i] || !hasLot(row)) return;
+    const key=withoutLot(row);
+    if(!lots.has(key)) lots.set(key,new Set());
+    lots.get(key).add(tradeIdentity(row));
+  });
+  return rows.map((row,i)=>{
+    let previous=matches[i];
+    if(!previous && hasLot(row)){
+      const key=withoutLot(row);
+      if(lots.get(key)?.size===1) previous=queues.get(key)?.shift();
     }
-    return {...item,firstSeenAt:seenAt};
+    if(!previous) return {...row,firstSeenAt:seenAt};
+    const result={...row};
+    if(previous.firstSeenAt) result.firstSeenAt=previous.firstSeenAt;
+    else delete result.firstSeenAt;
+    return result;
   });
 }
