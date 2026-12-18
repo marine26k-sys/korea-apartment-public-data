@@ -7,7 +7,7 @@
 //
 // - months: 오늘 기준 과거 몇 개월치를 확보할지 (기본 73 = 5년 전 기준월 + 직전 거래월 여유 12개월)
 // - refresh: 최근 N개월은 이미 파일이 있어도 항상 다시 조회 (실거래 신고 지연으로 뒤늦게 채워지는 값을 잡기 위함,
-//   정기 배치는 하루 세 번(한국시간 05:00·12:00·18:00) 최근 4개월을 다시 확인한다)
+//   정기 배치는 하루 세 번(한국시간 05:07·12:07·18:07) 최근 4개월을 다시 확인한다)
 // - force: 전체를 무조건 재수집 (최초 백필 재실행 등)
 // - only: 특정 지역 코드만 (콤마 구분) — 디버그/부분 재수집용
 
@@ -182,16 +182,20 @@ async function fetchIncheonMonth(cfg, key, guName, ym) {
 // 동시 실행 개수 제한 큐 (data.go.kr에 과도한 동시요청 방지)
 // 성공이 한 건도 없이 연결 타임아웃만 이어지면 API 접속 자체가 막힌 것으로 보고
 // 남은 작업을 버리고 빨리 종료한다. 전 지역을 같은 방식으로 재시도하면 몇 시간만 낭비된다.
-async function pool(items, limit, worker) {
+export async function pool(items, limit, worker) {
   let i = 0, ok = 0, fail = 0, aborted = false;
   async function run() {
     while (!aborted && i < items.length) {
       const idx = i++;
-      try { await worker(items[idx]); ok++; }
+      try {
+        // 이미 있는 과거월 스킵(false)은 API 성공으로 세지 않는다. 스킵을 성공으로 세면
+        // 연결 타임아웃만 이어져도 조기 종료 조건이 영원히 성립하지 않는다.
+        if (await worker(items[idx]) !== false) ok++;
+      }
       catch (e) {
         fail++;
         console.error("  실패:", items[idx], e.message);
-        if (ok === 0 && fail >= 12 && /UND_ERR_CONNECT_TIMEOUT|fetch failed/.test(e.message)) {
+        if (ok === 0 && fail >= 6 && /UND_ERR_CONNECT_TIMEOUT|fetch failed/.test(e.message)) {
           aborted = true;
           console.error("  성공 없이 연결 실패만 이어져 남은 수집을 중단합니다. API 접속 경로를 확인하세요.");
         }
@@ -230,7 +234,7 @@ async function main() {
     const { ok, fail } = await pool(tasks, 3, async ({ lawd, ym }) => {
       const dir = path.join(cfg.dir, lawd);
       const file = path.join(dir, `${ym}.json`);
-      if (!opt.force && !refreshSet.has(ym) && (await exists(file))) return; // 과거월 + 이미 있음 → 스킵
+      if (!opt.force && !refreshSet.has(ym) && (await exists(file))) return false; // 과거월 + 이미 있음 → 스킵
 
       // 실패 사유(resultCode 등)를 그대로 던져 로그에 남긴다 — 실패는 파일을 안 남겨서 다음 실행 때 재시도됨
       let items;
