@@ -105,13 +105,22 @@ try {
 const tiles = REB_DISTRICTS.map(([province,name])=>[0,province,name]);
 const normalize = value => String(value).replace(/[\s>\/|·]/g, '').replace(/시(?=.+구$)/, '');
 const districtMonthly = [];
+const unmatchedRegions = new Set();
+const multiMatchedRegions = new Set();
 for (const row of monthlyRows) {
   const path = normalize(row.region);
-  const matches = tiles.filter(([, province, name]) => path.startsWith(province) && path.endsWith(normalize(name)));
-  if (matches.length !== 1) continue;
+  // Longest district name wins: 남양주시 also ends with 양주시 and 부산 강서구
+  // also ends with 서구, so a single-match requirement dropped both.
+  const matches = tiles
+    .filter(([, province, name]) => path.startsWith(province) && path.endsWith(normalize(name)))
+    .sort((a, b) => normalize(b[2]).length - normalize(a[2]).length);
+  if (!matches.length) { unmatchedRegions.add(row.region); continue; }
+  if (matches.length > 1) multiMatchedRegions.add(`${row.region} -> ${matches.map(([, p, n]) => `${p} ${n}`).join(', ')}`);
   const [, province, name] = matches[0];
   districtMonthly.push({ province, name, period: row.month.slice(0,4)+'-'+row.month.slice(4), average: row.average, median: row.median });
 }
+if (unmatchedRegions.size) console.warn(`District price rows with no tile match (${unmatchedRegions.size}): ${[...unmatchedRegions].sort().join(', ')}`);
+if (multiMatchedRegions.size) console.warn(`District price rows with multiple tile matches, longest name used (${multiMatchedRegions.size}): ${[...multiMatchedRegions].sort().join(' | ')}`);
 if (!districtMonthly.length) throw new Error('R-ONE returned no usable district price data');
 const output = {
   source: '한국부동산원 R-ONE Open API',
