@@ -2,11 +2,11 @@ name: Collect apartment price index
 
 on:
   schedule:
-    # 목요일 한국시간 10:00·15:00, 금요일 10:00, 매월 15~17일 10:00·16:00
-    - cron: "0 1 * * 4"
-    - cron: "0 6 * * 4"
-    - cron: "0 1 * * 5"
-    - cron: "0 1,7 15-17 * *"
+    # 목요일 한국시간 10:37·14:37, 금요일 11:07, 매월 15~17일 09:37·16:37
+    - cron: "37 1 * * 4"
+    - cron: "37 5 * * 4"
+    - cron: "7 2 * * 5"
+    - cron: "37 0,7 15-17 * *"
   workflow_dispatch:
 
 permissions:
