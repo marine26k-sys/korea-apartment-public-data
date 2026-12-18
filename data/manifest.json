@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-18T03:06:52.022Z",
+  "generatedAt": "2026-12-18T03:15:01.064Z",
   "regions": 98,
   "tradeHistoryMonths": 73,
   "kinds": {
@@ -21,8 +21,8 @@
     "prices": {
       "asOf": "2026-11",
       "weeklyAsOf": null,
-      "updatedAt": "2026-12-18T03:04:43.923Z",
-      "bytes": 1475617
+      "updatedAt": "2026-12-18T03:15:00.593Z",
+      "bytes": 1509963
     },
     "index": {
       "asOf": "2026년 11월",
