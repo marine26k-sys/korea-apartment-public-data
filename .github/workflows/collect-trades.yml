@@ -1,0 +1,56 @@
+name: Collect apartment trades
+
+on:
+  schedule:
+    # 한국시간 05:00, 12:00, 18:00
+    - cron: "0 20,3,9 * * *"
+  workflow_dispatch:
+    inputs:
+      months:
+        description: "Months to collect"
+        required: false
+        default: "73"
+      refresh:
+        description: "Recent months to refresh"
+        required: false
+        default: "4"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: collect-trades
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Configure git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+      - name: Check public boundary
+        run: node scripts/check-public-boundary.mjs
+      - name: Collect trades
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+        run: node scripts/collect-trades.mjs --months=${{ inputs.months || '73' }} --refresh=${{ inputs.refresh || '4' }}
+      - name: Build manifest
+        if: always()
+        run: node scripts/build-manifest.mjs
+      - name: Commit data
+        if: always()
+        run: |
+          git add data/analyze data/presale data/rent data/trade-batch-status.json data/manifest.json
+          if git diff --cached --quiet; then
+            echo "No data changes"
+          else
+            git commit -m "chore: update apartment trade data"
+            git push
+          fi

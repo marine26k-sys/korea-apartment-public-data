@@ -1,0 +1,20 @@
+{
+  "generatedAt": "2026-12-18T02:03:08.929Z",
+  "regions": 98,
+  "tradeHistoryMonths": 73,
+  "kinds": {
+    "analyze": {
+      "count": 0,
+      "bytes": 0
+    },
+    "presale": {
+      "count": 0,
+      "bytes": 0
+    },
+    "rent": {
+      "count": 0,
+      "bytes": 0
+    }
+  },
+  "cheongyakCount": 0
+}

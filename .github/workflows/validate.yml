@@ -1,0 +1,21 @@
+name: Validate public boundary
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Check public boundary
+        run: node scripts/check-public-boundary.mjs
+      - name: Run tests
+        run: node --test tests/boundary.test.mjs

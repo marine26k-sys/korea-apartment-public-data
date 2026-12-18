@@ -1,0 +1,46 @@
+name: Collect housing subscription notices
+
+on:
+  schedule:
+    # 한국시간 01:15, 08:15, 15:15, 22:15
+    - cron: "15 16,23,6,13 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: collect-cheongyak
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Configure git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+      - name: Check public boundary
+        run: node scripts/check-public-boundary.mjs
+      - name: Collect notices
+        run: python3 scripts/collect-cheongyak.py
+      - name: Build manifest
+        run: node scripts/build-manifest.mjs
+      - name: Commit data
+        run: |
+          git add data/cheongyak.json data/manifest.json
+          if git diff --cached --quiet; then
+            echo "No data changes"
+          else
+            git commit -m "chore: update housing subscription notices"
+            git push
+          fi
