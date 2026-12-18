@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-18T02:39:51.888Z",
+  "generatedAt": "2026-12-18T02:59:46.400Z",
   "regions": 98,
   "tradeHistoryMonths": 73,
   "kinds": {
     "analyze": {
       "count": 7354,
-      "bytes": 210616962
+      "bytes": 210791428
     },
     "presale": {
       "count": 7352,
