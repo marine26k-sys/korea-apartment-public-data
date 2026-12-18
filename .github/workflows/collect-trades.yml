@@ -40,6 +40,8 @@ jobs:
       - name: Collect trades
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+          # 공공데이터 API 연결 타임아웃이 이어질 때 IPv6 경로를 피한다.
+          NODE_OPTIONS: --dns-result-order=ipv4first
         run: node scripts/collect-trades.mjs --months=${{ inputs.months || '73' }} --refresh=${{ inputs.refresh || '4' }}
       - name: Build manifest
         if: always()
