@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-18T03:02:35.575Z",
+  "generatedAt": "2026-12-18T03:04:44.450Z",
   "regions": 98,
   "tradeHistoryMonths": 73,
   "kinds": {
@@ -21,7 +21,7 @@
     "prices": {
       "asOf": "2026-11",
       "weeklyAsOf": null,
-      "updatedAt": "2026-12-17T06:48:04.965Z",
+      "updatedAt": "2026-12-18T03:04:43.923Z",
       "bytes": 1475617
     },
     "index": {
