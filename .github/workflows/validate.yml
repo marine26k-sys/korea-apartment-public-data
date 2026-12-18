@@ -18,4 +18,4 @@ jobs:
       - name: Check public boundary
         run: node scripts/check-public-boundary.mjs
       - name: Run tests
-        run: node --test tests/boundary.test.mjs
+        run: node --test tests/boundary.test.mjs tests/collect-trades-pool.test.mjs
