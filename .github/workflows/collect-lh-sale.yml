@@ -2,9 +2,10 @@ name: Collect LH sale housing notices
 
 on:
   schedule:
-    # 한국시간 매일 00:30, 10:30
+    # 한국시간 매일 00:30, 10:30, 15:00
     - cron: "30 15 * * *"
     - cron: "30 1 * * *"
+    - cron: "0 6 * * *"
   workflow_dispatch:
 
 permissions:
