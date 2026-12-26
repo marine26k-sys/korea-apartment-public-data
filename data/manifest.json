@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-26T16:53:07.916Z",
+  "generatedAt": "2026-12-26T19:31:11.547Z",
   "regions": 98,
   "tradeHistoryMonths": 73,
   "kinds": {
@@ -33,7 +33,7 @@
   },
   "lh": {
     "count": 18,
-    "updatedAt": "2026-12-26 16:30 KST",
+    "updatedAt": "2026-12-27 04:31 KST",
     "bytes": 12035
   },
   "moveIn": {
