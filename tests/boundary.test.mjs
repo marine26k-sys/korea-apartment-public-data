@@ -20,6 +20,22 @@ test("국토부 지번 본번·부번을 수집 스키마에 보존한다", () =
   assert.equal(item.bubun, "0001");
 });
 
+test("국토부 aptDong(동)을 공백 제거해 dong으로 추출하고 빈 값·없는 태그는 키를 생략한다", () => {
+  const itemXml = (aptDong) => `<response><body><items><item>
+    <aptNm>예시아파트</aptNm><umdNm>예시동</umdNm>
+    <excluUseAr>84.5</excluUseAr><dealAmount>82,500</dealAmount>
+    <dealYear>2026</dealYear><dealMonth>12</dealMonth><dealDay>3</dealDay>
+    <floor>7</floor><buildYear>2015</buildYear><dealingGbn>중개거래</dealingGbn>
+    ${aptDong === undefined ? "" : `<aptDong>${aptDong}</aptDong>`}
+  </item></items></body></response>`;
+  const parse = (aptDong) => parseTrade(itemXml(aptDong), "202612")[0];
+  assert.equal(parse("103동").dong, "103동");
+  assert.equal(parse(" 108동 ").dong, "108동"); // 앞뒤 공백 제거
+  assert.equal("dong" in parse(""), false); // 빈 태그 → 필드 생략(정적 JSON 용량 절약)
+  assert.equal("dong" in parse("   "), false);
+  assert.equal("dong" in parse(undefined), false); // aptDong 태그 자체가 없는 응답(등기 전 거래 등)
+});
+
 import {preserveTradeFirstSeen} from '../shared/trade-first-seen.mjs';
 
 test('지번 추가 시 기존 시각과 미기록 상태를 보존하고 추가 중복만 신규로 표시한다',()=>{
