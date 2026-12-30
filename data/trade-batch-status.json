@@ -1,1 +1,1 @@
-{"startedAt":"2026-12-30T10:34:18.666Z","fullScope":true,"kinds":["analyze","presale","rent"],"months":73,"refresh":4,"force":false,"only":null,"finishedAt":"2026-12-30T10:37:29.407Z","status":"success","failedMonths":[],"failedSteps":[]}
+{"startedAt":"2026-12-30T11:32:13.805Z","fullScope":false,"kinds":["analyze"],"months":48,"refresh":4,"force":true,"only":null,"finishedAt":"2026-12-30T11:39:36.400Z","status":"success","failedMonths":[],"failedSteps":[]}
