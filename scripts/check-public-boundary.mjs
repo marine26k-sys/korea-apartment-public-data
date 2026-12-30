@@ -61,8 +61,8 @@ const forbidden = [
   rx("regional", "-change"),
   rx("trade", "-feed"),
 ];
-// bonbun/bubun은 국토교통부 실거래 원본의 지번 본번/부번 코드다.
-const tradeKeys = new Set(["apt", "umd", "bonbun", "bubun", "area", "py", "amt", "ym", "d", "floor", "build", "direct", "ownership", "firstSeenAt"]);
+// bonbun/bubun은 국토교통부 실거래 원본의 지번 본번/부번 코드, dong은 등기 완료 매매에 오는 동(aptDong)이다.
+const tradeKeys = new Set(["apt", "umd", "bonbun", "bubun", "area", "py", "amt", "ym", "d", "floor", "build", "direct", "ownership", "firstSeenAt", "dong"]);
 
 async function walk(dir, prefix = "") {
   const out = [];

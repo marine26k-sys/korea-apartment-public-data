@@ -49,13 +49,18 @@ export function parseTrade(xml, ymFallback) {
     if (!amtRaw) continue;
     if (xtag(b, "cdealType") === "O") continue;
     const area = parseFloat(xtag(b, "excluUseAr")) || 0;
-    items.push({
+    const item = {
       apt: xtag(b, "aptNm"), umd: xtag(b, "umdNm"), ...lotCodes(b), area, py: areaToPy(Math.round(area)),
       amt: R1(parseInt(amtRaw, 10) / 10000),
       ym: (xtag(b, "dealYear") + xtag(b, "dealMonth").padStart(2, "0")) || ymFallback,
       d: xtag(b, "dealDay").padStart(2, "0"), floor: xtag(b, "floor"), build: xtag(b, "buildYear"),
       direct: xtag(b, "dealingGbn").includes("직") ? 1 : 0,
-    });
+    };
+    // 국토부 매매 API(RTMSDataSvcAptTradeDev)는 등기 완료 거래에만 동(aptDong)을 준다.
+    // 값이 비어 있거나 태그가 없으면 키를 넣지 않아 정적 JSON 용량을 늘리지 않는다(xtag가 앞뒤 공백을 제거한다).
+    const aptDong = xtag(b, "aptDong");
+    if (aptDong) item.dong = aptDong;
+    items.push(item);
   }
   return items;
 }
