@@ -4,6 +4,8 @@ on:
   schedule:
     # 한국시간 05:07, 12:07, 18:07
     - cron: "7 20,3,9 * * *"
+    # 매주 월요일 한국시간 04:07 — 늦게 등기된 매매 거래의 동(aptDong)을 반영하는 주 1회 재조회
+    - cron: "7 19 * * 0"
   workflow_dispatch:
     inputs:
       months:
@@ -55,11 +57,20 @@ jobs:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
           # 공공데이터 API 연결 타임아웃이 이어질 때 IPv6 경로를 피한다.
           NODE_OPTIONS: --dns-result-order=ipv4first
+          # 주 1회 스케줄(일요일 19:07 UTC = 월요일 04:07 KST)만 이 값으로 구분한다.
+          EVENT_SCHEDULE: ${{ github.event.schedule }}
           INPUT_MONTHS: ${{ inputs.months || '73' }}
           INPUT_REFRESH: ${{ inputs.refresh || '4' }}
           INPUT_KINDS: ${{ inputs.kinds || 'analyze,presale,rent' }}
           INPUT_FORCE: ${{ inputs.force || 'false' }}
-        run: node scripts/collect-trades.mjs --months="$INPUT_MONTHS" --refresh="$INPUT_REFRESH" --kinds="$INPUT_KINDS" --force="$INPUT_FORCE"
+        run: |
+          # 주 1회 스케줄은 늦게 등기된 매매 거래의 dong(aptDong)을 반영하기 위해
+          # 매매(analyze)만 최근 12개월을 다시 조회한다. 일일 3회 스케줄과 수동 실행에는 적용하지 않는다.
+          if [ "$EVENT_SCHEDULE" = "7 19 * * 0" ]; then
+            INPUT_REFRESH="12"
+            INPUT_KINDS="analyze"
+          fi
+          node scripts/collect-trades.mjs --months="$INPUT_MONTHS" --refresh="$INPUT_REFRESH" --kinds="$INPUT_KINDS" --force="$INPUT_FORCE"
       - name: Build manifest
         if: always()
         run: node scripts/build-manifest.mjs
