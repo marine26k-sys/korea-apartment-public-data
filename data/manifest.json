@@ -1,19 +1,19 @@
 {
-  "generatedAt": "2027-01-01T21:45:19.028Z",
+  "generatedAt": "2027-01-02T01:13:16.273Z",
   "regions": 98,
   "tradeHistoryMonths": 73,
   "kinds": {
     "analyze": {
       "count": 7452,
-      "bytes": 253762862
+      "bytes": 253769072
     },
     "presale": {
       "count": 7450,
-      "bytes": 12961420
+      "bytes": 12961416
     },
     "rent": {
       "count": 7448,
-      "bytes": 341794530
+      "bytes": 341798637
     }
   },
   "cheongyakCount": 100,
